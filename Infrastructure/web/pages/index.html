@@ -41,7 +41,6 @@
             z-index: 2; pointer-events: none;
         }
 
-        /* ---------- Оверлей клавиатуры ---------- */
         .keyboard-overlay {
             position: fixed;
             left: 0; right: 0;
@@ -50,26 +49,24 @@
             height: 50vh;
             z-index: 100;
             display: none;
-            /* Убрали черный фон, сделали прозрачным, чтобы видеть контент под ним */
             background: transparent; 
-            overflow: visible; /* Разрешаем выход за пределы, если нужно, но контент центрируем */
+            overflow: visible;
             align-items: flex-end;
             justify-content: center;
             padding-bottom: 30px;
-            pointer-events: none; /* Пропускаем клики сквозь пустые места оверлея, ЕСЛИ не попали в клавиатуру */
+            pointer-events: none;
         }
 
-        /* Включаем события только для контейнера клавиатуры */
         .kb-scaler {
             transform-origin: bottom center;
             transition: transform 0.1s linear;
             will-change: transform;
-            pointer-events: auto; /* Возвращаем клики самой клавиатуре */
+            pointer-events: auto;
         }
 
         .keyboard-overlay.open { display: flex; }
 
-        header, footer { display: none; } /* Скрыты полностью */
+        header, footer { display: none; }
 
         .main {
             box-sizing: border-box;
@@ -79,7 +76,6 @@
             background: transparent;
         }
 
-        /* Серый блок оставляем (границы и фон клавиш) */
         .keyboard-wrapper {
             user-select: none;
             display: grid;
@@ -91,7 +87,7 @@
             border-radius: 0.25rem;
             border-left: 0.25rem solid #555560;
             border-right: 0.25rem solid #555560;
-            background-color: #444450; /* Серый фон оставлен */
+            background-color: #444450;
             width: fit-content; 
         }
 
@@ -109,7 +105,6 @@
             border-left: 0.25rem solid #202024;
         }
 
-        /* Стили для русских символов */
         .sub-char {
             position: absolute;
             bottom: 2px;
@@ -215,7 +210,7 @@
         }
 
         .keyboard-wrapper .windows-key {
-            display: flex; justify-content: center; align-items: center; /* Центрирование */
+            display: flex; justify-content: center; align-items: center;
             padding: 0;
         }
 
@@ -223,7 +218,7 @@
             display: grid; grid-template-columns: 0.3125rem 0.3125rem;
             grid-template-rows: 0.25rem 0.25rem; gap: 0.0625rem;
             transform: perspective(0.625rem) rotate3D(0, 1, -0.1, -15deg);
-            margin: 0; /* Убрали лишние отступы */
+            margin: 0;
         }
 
         .keyboard-wrapper .windows-key span {
@@ -343,6 +338,26 @@
             grid-template-rows: repeat(5, 2.5rem); grid-column-start: 4; grid-row-start: 3; gap: var(--key-gap);
         }
 
+        /* Переключатель раскладки */
+        .layout-switch {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: #333;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: monospace;
+            font-size: 12px;
+            user-select: none;
+        }
+
+        .layout-switch.ru {
+            background: #0066cc;
+        }
+
         @keyframes rainbow {
             0%, 100% { color: #34edff; }
             10% { color: #00ff98; }
@@ -362,7 +377,9 @@
 <div class="box" id="box1"></div>
 <h3 id="statusdiv">Статус</h3>
 
-<!-- Оверлей клавиатуры -->
+<!-- Переключатель раскладки -->
+<div class="layout-switch" id="layoutSwitch">EN</div>
+
 <div class="keyboard-overlay" id="keyboardOverlay">
     <div class="kb-scaler" id="kbScaler">
         <div class="main">
@@ -496,113 +513,120 @@
         </div>
     </div>
 </div>
-<!-- Web Audio API Sound System -->
-<script>
-    // Глобальная переменная для контекста звука
-    window.audioCtx = null;
-    window.soundBuffer = null;
 
-    async function initSoundSystem() {
-        if (window.audioCtx) return; // Уже инициализировано
+<!-- Скрытые аудио элементы для звука -->
+<audio id="keySound1" preload="auto" src="https://www.logitechg.com/content/dam/gaming/en/innovation/mechanical-switches/gl-tactile.mp3"></audio>
+<audio id="keySound2" preload="auto" src="https://www.logitechg.com/content/dam/gaming/en/innovation/mechanical-switches/gl-tactile.mp3"></audio>
+<audio id="keySound3" preload="auto" src="https://www.logitechg.com/content/dam/gaming/en/innovation/mechanical-switches/gl-tactile.mp3"></audio>
+<audio id="keySound4" preload="auto" src="https://www.logitechg.com/content/dam/gaming/en/innovation/mechanical-switches/gl-tactile.mp3"></audio>
 
-        try {
-            // Создаем контекст
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            window.audioCtx = new AudioContext();
-
-            // Загружаем файл звука один раз в память
-            const response = await fetch("https://www.logitechg.com/content/dam/gaming/en/innovation/mechanical-switches/gl-tactile.mp3");
-            const arrayBuffer = await response.arrayBuffer();
-            
-            // Декодируем в буфер
-            window.soundBuffer = await window.audioCtx.decodeAudioData(arrayBuffer);
-            console.log("Sound system ready: Instant playback enabled.");
-        } catch (e) {
-            console.error("Failed to load sound:", e);
-        }
-    }
-
-    function playInstantSound() {
-        if (!window.audioCtx || !window.soundBuffer) {
-            // Пытаемся инициализировать при первом клике, если еще не готово
-            initSoundSystem();
-            return;
-        }
-
-        // Если контекст приостановлен (политика браузеров), возобновляем
-        if (window.audioCtx.state === 'suspended') {
-            window.audioCtx.resume();
-        }
-
-        // Создаем источник звука
-        const source = window.audioCtx.createBufferSource();
-        source.buffer = window.soundBuffer;
-        
-        // Подключаем к выходу (динамикам)
-        source.connect(window.audioCtx.destination);
-        
-        // Воспроизводим мгновенно (0 задержки)
-        source.start(0);
-    }
-
-    // Инициализируем систему при первом взаимодействии пользователя со страницей
-    document.addEventListener('click', initSoundSystem, { once: true });
-    document.addEventListener('touchstart', initSoundSystem, { once: true });
-</script>
 <script>
 (function () {
     "use strict";
-
-
 
     const box1 = document.getElementById("box1");
     const statusdiv = document.getElementById("statusdiv");
     const keyboardOverlay = document.getElementById("keyboardOverlay");
     const kbScaler = document.getElementById("kbScaler");
+    const layoutSwitch = document.getElementById("layoutSwitch");
     
-
     const capslockLightElement = document.querySelector(".info-lights .capslock-light");
     const numlockLightElement = document.querySelector(".info-lights .numlock-light");
     const logitechLogo = document.querySelector(".logitech-logo");
     const lists = document.querySelectorAll(".keyboard-wrapper li");
     const rootElement = document.querySelector(":root");
 
+    /* ================= Звуковая система ================= */
+    const soundPool = [
+        document.getElementById("keySound1"),
+        document.getElementById("keySound2"),
+        document.getElementById("keySound3"),
+        document.getElementById("keySound4")
+    ];
+    let soundIndex = 0;
+    let audioUnlocked = false;
+
+    // Разблокировка аудио при первом взаимодействии
+    function unlockAudio() {
+        if (audioUnlocked) return;
+        audioUnlocked = true;
+        
+        soundPool.forEach(audio => {
+            audio.volume = 0.01;
+            const promise = audio.play();
+            if (promise) {
+                promise.then(() => {
+                    audio.pause();
+                    audio.currentTime = 0;
+                    audio.volume = 1;
+                }).catch(() => {});
+            }
+        });
+    }
+
+    // Разблокируем при первом касании/клике
+    document.addEventListener("click", unlockAudio, { once: true });
+    document.addEventListener("touchstart", unlockAudio, { once: true, passive: true });
+
+    function playKeySound() {
+        if (!audioUnlocked) {
+            unlockAudio();
+            return;
+        }
+
+        const audio = soundPool[soundIndex];
+        soundIndex = (soundIndex + 1) % soundPool.length;
+        
+        try {
+            audio.currentTime = 0;
+            const promise = audio.play();
+            if (promise && promise.catch) {
+                promise.catch(() => {});
+            }
+        } catch (e) {
+            console.warn("Sound error:", e);
+        }
+    }
+
+    /* ================= Раскладка ================= */
+    let currentLayout = "en"; // "en" или "ru"
+
+    // Маппинг символов для русской раскладки
+    const RU_LAYOUT_MAP = {
+        "Backquote": "ё",
+        "Digit1": "!", "Digit2": '"', "Digit3": "№", "Digit4": ";", "Digit5": "%",
+        "Digit6": ":", "Digit7": "?", "Digit8": "*", "Digit9": "(", "Digit0": ")",
+        "Minus": "_", "Equal": "+",
+        "BracketLeft": "Х", "BracketRight": "Ъ", "Backslash": "/",
+        "Semicolon": "Ж", "Quote": "Э",
+        "Comma": "Б", "Period": "Ю", "Slash": "."
+    };
+
+    // Маппинг букв для русской раскладки
+    const RU_LETTERS_MAP = {
+        "KeyQ": "Й", "KeyW": "Ц", "KeyE": "У", "KeyR": "К", "KeyT": "Е",
+        "KeyY": "Н", "KeyU": "Г", "KeyI": "Ш", "KeyO": "Щ", "KeyP": "З",
+        "KeyA": "Ф", "KeyS": "Ы", "KeyD": "В", "KeyF": "А", "KeyG": "П",
+        "KeyH": "Р", "KeyJ": "О", "KeyK": "Л", "KeyL": "Д",
+        "KeyZ": "Я", "KeyX": "Ч", "KeyC": "С", "KeyV": "М", "KeyB": "И",
+        "KeyN": "Т", "KeyM": "Ь"
+    };
+
+    layoutSwitch.addEventListener("click", function() {
+        currentLayout = currentLayout === "en" ? "ru" : "en";
+        layoutSwitch.textContent = currentLayout.toUpperCase();
+        layoutSwitch.classList.toggle("ru", currentLayout === "ru");
+    });
+
     /* ================= Константы ================= */
     const colorVariants = ["#98ff00","#ffe500","#ff8100","#ff0000","#ff0079","#c900ff","#7700ff","#0045ff","#34edff","#00ff98"];
     
     let currentColor = 0;
     let currentColorBrightness = 0;
-    const currentKeySound = "tactile";
     const COLOR_BRIGHTNESS_STEP = 25;
     const MIN_COLOR_BRIGHTNESS = -(COLOR_BRIGHTNESS_STEP * 3);
 
     function setStatus(msg) { statusdiv.innerHTML = msg; }
-
-        // Пул звуков для мгновенного воспроизведения
-    const soundPool = document.querySelectorAll(".tactile-sound");
-    let soundIndex = 0;
-
-    // Предварительная загрузка и разблокировка на первом жесте пользователя
-    let audioUnlocked = false;
-    function unlockAudio() {
-        if (audioUnlocked) return;
-        soundPool.forEach(audio => {
-            audio.volume = 0;
-            const p = audio.play();
-            if (p && typeof p.catch === "function") p.catch(() => {});
-            audio.pause();
-            audio.volume = 1;
-        });
-        audioUnlocked = true;
-    }
-    
-    // Разблокируем при первом касании/клике
-    document.addEventListener("touchstart", unlockAudio, { once: true, passive: true });
-    document.addEventListener("mousedown", unlockAudio, { once: true });
-
-        function playKeySound() {
-        playInstantSound();
-    }
 
     /* ================= API ================= */
     function sendKeyDown(keyName) {
@@ -619,8 +643,8 @@
             .catch(e => console.error("Up Error:", e));
     }
 
-    /* ================= Карта кодов ================= */
-    const CODE_TO_KEY = {
+    /* ================= Карта кодов с учетом раскладки ================= */
+    const CODE_TO_KEY_EN = {
         KeyA:"a", KeyB:"b", KeyC:"c", KeyD:"d", KeyE:"e", KeyF:"f", KeyG:"g",
         KeyH:"h", KeyI:"i", KeyJ:"j", KeyK:"k", KeyL:"l", KeyM:"m", KeyN:"n",
         KeyO:"o", KeyP:"p", KeyQ:"q", KeyR:"r", KeyS:"s", KeyT:"t", KeyU:"u",
@@ -645,26 +669,34 @@
     };
 
     function codeToKeyName(code) {
-        return CODE_TO_KEY[code] || null;
+        // Если русская раскладка и есть маппинг для этой клавиши
+        if (currentLayout === "ru") {
+            if (RU_LAYOUT_MAP[code]) {
+                return RU_LAYOUT_MAP[code];
+            }
+            if (RU_LETTERS_MAP[code]) {
+                return RU_LETTERS_MAP[code];
+            }
+        }
+        
+        // Иначе используем английскую раскладку
+        return CODE_TO_KEY_EN[code] || null;
     }
 
-        /* ================= Логика Long Press (Автоповтор) ================= */
+    /* ================= Логика Long Press ================= */
     const activeKeys = new Set();
     let repeatTimer = null;
-    const REPEAT_DELAY = 500; // Задержка перед началом автоповтора (мс)
-    const REPEAT_INTERVAL = 500; // Скорость автоповтора (мс)
+    const REPEAT_DELAY = 300;
+    const REPEAT_INTERVAL = 50;
 
     function startHold(keyCode) {
         const keyName = codeToKeyName(keyCode);
         if (!keyName || activeKeys.has(keyCode)) return;
 
         activeKeys.add(keyCode);
-        
-        // 1. Первое нажатие
         sendKeyDown(keyName);
         setStatus("Нажато: " + keyName);
 
-        // 2. Запускаем таймер автоповтора
         clearTimeout(repeatTimer);
         repeatTimer = setTimeout(() => {
             startAutoRepeat(keyCode);
@@ -675,11 +707,9 @@
         const keyName = codeToKeyName(keyCode);
         if (!keyName || !activeKeys.has(keyCode)) return;
 
-        // Имитация быстрого нажатия: отпускаем и сразу нажимаем снова
         sendKeyUp(keyName);
         sendKeyDown(keyName);
 
-        // Рекурсивный вызов для следующего повторения
         repeatTimer = setTimeout(() => {
             startAutoRepeat(keyCode);
         }, REPEAT_INTERVAL);
@@ -687,11 +717,8 @@
 
     function stopHold(keyCode) {
         if (!keyCode) return;
-        
-        // Останавливаем таймеры для этой клавиши
         clearTimeout(repeatTimer);
-        repeatTimer = null; // Сбрасываем глобальный таймер, так как он один на все клавиши в простой реализации
-        
+        repeatTimer = null;
         if (activeKeys.has(keyCode)) {
             const keyName = codeToKeyName(keyCode);
             if (keyName) sendKeyUp(keyName);
@@ -714,19 +741,14 @@
         if (!keyboardOverlay.classList.contains('open')) return;
         const wrapper = document.querySelector('.keyboard-wrapper');
         if (!wrapper) return;
-
         const contentWidth = wrapper.scrollWidth;
         const contentHeight = wrapper.scrollHeight;
-        
         const availWidth = window.innerWidth - 10;
         const availHeight = (window.innerHeight * 0.5) - 40; 
-
         const scaleX = availWidth / contentWidth;
         const scaleY = availHeight / contentHeight;
-        
         let scale = Math.min(scaleX, scaleY);
         if (scale > 1.5) scale = 1.5;
-
         kbScaler.style.transform = `scale(${scale})`;
     }
 
@@ -740,10 +762,7 @@
     });
     observer.observe(keyboardOverlay, { attributes: true });
 
-
-    /* ================= Управление оверлеем ================= */
     let fingers = 0; 
-    
     function overlayOpen() { return keyboardOverlay.classList.contains("open"); }
     
     function toggleKeyboard() {
@@ -758,11 +777,7 @@
         }
     }
 
-    // --- Логика для ЧЕРНОГО ЭКРАНА (Box1) ---
-    // Работает всегда, даже если клава открыта (для управления мышью/тачем)
-    // Но тройной тап сработает только если клава ЗАКРЫТА или если мы тапаем по свободной зоне
     box1.addEventListener("touchstart", function (e) {
-        // Если клава открыта, мы все равно считаем пальцы для закрытия
         if (e.touches.length > fingers) fingers = e.touches.length;
     }, { passive: true });
 
@@ -783,10 +798,7 @@
         }
     });
 
-    // --- Логика для КЛАВИАТУРЫ (Overlay) ---
-    // Обрабатываем тапы по самому блоку клавиатуры (для закрытия при тапе мимо кнопок)
     let overlayFingers = 0;
-    
     keyboardOverlay.addEventListener("touchstart", function (e) {
         if (e.target.closest("li")) return;
         if (e.touches.length > overlayFingers) overlayFingers = e.touches.length;
@@ -797,15 +809,10 @@
             overlayFingers = 0; 
             return;
         }
-        if (overlayFingers === 3) {
-            toggleKeyboard();
-        }
+        if (overlayFingers === 3) toggleKeyboard();
         overlayFingers = 0;
     }, { passive: true, capture: true });
 
-
-    /* ================= Обработка нажатий (Touch/Mouse) ================= */
-    
     function getTargetLi(target) {
         if (!target || !target.closest) return null;
         const li = target.closest("li");
@@ -816,41 +823,26 @@
     function handlePointerDown(e) {
         const li = getTargetLi(e.target);
         if (!li) return;
-
         if (e.type === "touchstart") e.preventDefault(); 
-
         li.classList.add("click");
         playKeySound();
-
         if (li.dataset && li.dataset.key) startHold(li.dataset.key);
-
         if (li.classList.contains("caps-key")) capslockLightElement.classList.toggle("active");
         if (li.classList.contains("numlock")) numlockLightElement.classList.toggle("active");
     }
 
-   function handlePointerUp(e) {
-    const li = getTargetLi(e.target);
-    if (li) {
-        li.classList.remove("click");
-        
-        if (li.dataset && li.dataset.key) {
-            stopHold(li.dataset.key);
+    function handlePointerUp(e) {
+        const li = getTargetLi(e.target);
+        if (li) {
+            li.classList.remove("click");
+            if (li.dataset && li.dataset.key) stopHold(li.dataset.key);
+            if (li.classList.contains("brightness")) handleColorBrightness();
         }
-        
-        // === ДОБАВЬТЕ ЭТОТ БЛОК ===
-        // Обработка кнопки brightness при отпускании
-        if (li.classList.contains("brightness")) {
-            handleColorBrightness();
-        }
-        // ============================
+        if (e.type === "touchend" || e.type === "touchcancel") e.preventDefault();
     }
-    
-    if (e.type === "touchend" || e.type === "touchcancel") e.preventDefault();
-}
 
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("touchstart", handlePointerDown, { passive: false, capture: true }); 
-
     document.addEventListener("mouseup", handlePointerUp);
     document.addEventListener("touchend", handlePointerUp, { passive: false, capture: true }); 
     document.addEventListener("touchcancel", handlePointerUp, { passive: false, capture: true }); 
@@ -860,7 +852,6 @@
         stopAllHolds();
     });
 
-    // Клики для переключателей (цвет)
     document.addEventListener("click", function(event) {
         const el = event.target;
         if (el.parentNode) {
@@ -883,7 +874,6 @@
         }
     });
 
-    /* ================= Физическая клавиатура ================= */
     document.addEventListener("keydown", function (event) {
         highlightKey(event.code, true);
         playKeySound();
@@ -905,7 +895,6 @@
         });
     }
 
-    /* ================= Цвета ================= */
     function handleButtonColorChange() {
         currentColor = (currentColor + 1) % colorVariants.length;
         updateColorVar();
@@ -936,7 +925,6 @@
         return "#" + RR + GG + BB;
     }
 
-    /* ================= Мышь (Тачпад) ================= */
     let startx = 0, starty = 0;
     let dist = 0, dist2 = 0;
     let mouseFingers = 0;
@@ -978,13 +966,11 @@
         dist2 = currentY - starty;
         e.preventDefault();
         if (click != 2) click = 0;
-
         if (e.touches.length == 1 && !scroll) {
             mouseoffset(dist, dist2);
             startx = currentX;
             starty = currentY;
         }
-
         if (e.touches.length == 2) {
             const minSwipeDistance = 15;
             const currentDirection = dist2 > 0 ? "down" : "up";
@@ -992,9 +978,7 @@
                 directionChanged = true;
                 lastScrollDirection = currentDirection;
             } else { directionChanged = false; lastScrollDirection = currentDirection; }
-            
             if (directionChanged) { startx = currentX; starty = currentY; return; }
-            
             if (Math.abs(dist2) > minSwipeDistance) {
                 if (dist2 > 0) mouseScrollDown(); else mouseScrollUp();
                 startx = currentX; starty = currentY;
